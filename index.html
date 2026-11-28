@@ -102,6 +102,36 @@
           <h2 id="catalogue-title" class="section-title">Catalogue</h2>
         </div>
 
+        <div class="catalogue-controls">
+          <div class="catalogue-field">
+            <label for="catalogue-search">Rechercher un article</label>
+            <input
+              id="catalogue-search"
+              type="search"
+              placeholder="Rechercher par titre..."
+            />
+          </div>
+
+          <div class="catalogue-field">
+            <label for="catalogue-status">Filtrer par disponibilité</label>
+            <select id="catalogue-status">
+              <option value="all">Tous les articles</option>
+              <option value="available">Disponibles</option>
+              <option value="unavailable">Indisponibles</option>
+            </select>
+          </div>
+
+          <div class="catalogue-field">
+            <label for="catalogue-sort">Trier par</label>
+            <select id="catalogue-sort">
+              <option value="default">Ordre par défaut</option>
+              <option value="title">Titre (A → Z)</option>
+              <option value="price">Prix (croissant)</option>
+              <option value="date">Date (plus récent)</option>
+            </select>
+          </div>
+        </div>
+
         <div id="catalogue-container">
           <!-- Catalogue items will be rendered here -->
         </div>

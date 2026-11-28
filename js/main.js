@@ -23,7 +23,7 @@ import {
   renderCatalogue,
 } from "./ui.js";
 
-import { getCatalogue } from "./catalogue-api.js";
+import { getCatalogue, getCatalogueItem } from "./catalogue-api.js";
 
 import { getCatalogueState, setCatalogueState } from "./catalogue-state.js";
 
@@ -34,6 +34,10 @@ const estimatorForm = document.getElementById("estimator-form");
 const weightInput = document.getElementById("input-weight");
 const metalSelect = document.getElementById("estimator-metal-select");
 const puritySelect = document.getElementById("estimator-purity-select");
+const catalogueSearch = document.getElementById("catalogue-search");
+const catalogueStatus = document.getElementById("catalogue-status");
+const catalogueSort = document.getElementById("catalogue-sort");
+const catalogueContainer = document.getElementById("catalogue-container");
 
 let currentSpot = null;
 
@@ -82,6 +86,31 @@ async function loadCatalogue() {
   } catch (error) {
     console.error("Failed to load catalogue:", error);
   }
+}
+
+function searchCatalogue() {
+  const searchTerm = catalogueSearch.value.toLowerCase().trim();
+  const selectedStatus = catalogueStatus.value;
+  const selectedSort = catalogueSort.value;
+
+  const filteredItems = getCatalogueState().filter((item) => {
+    const matchesSearch = item.title.toLowerCase().includes(searchTerm);
+
+    const matchesStatus =
+      selectedStatus === "all" || item.status === selectedStatus;
+
+    return matchesSearch && matchesStatus;
+  });
+
+  if (selectedSort === "title") {
+    filteredItems.sort((a, b) => a.title.localeCompare(b.title));
+  } else if (selectedSort === "price") {
+    filteredItems.sort((a, b) => a.price - b.price);
+  } else if (selectedSort === "date") {
+    filteredItems.sort((a, b) => new Date(b.date) - new Date(a.date));
+  }
+
+  renderCatalogue(filteredItems);
 }
 
 document.getElementById("btn-refresh").addEventListener("click", loadPrices);
@@ -140,3 +169,49 @@ document.getElementById("btn-clear-logs").addEventListener("click", () => {
 
 loadPrices();
 loadCatalogue();
+catalogueSearch.addEventListener("input", searchCatalogue);
+catalogueStatus.addEventListener("change", searchCatalogue);
+catalogueSort.addEventListener("change", searchCatalogue);
+
+catalogueContainer.addEventListener("click", async (event) => {
+  const button = event.target.closest("button[data-id]");
+
+  if (!button) return;
+  button.disabled = true;
+  button.textContent = "Chargement...";
+
+  try {
+    const item = await getCatalogueItem(button.dataset.id);
+
+    const article = button.closest(".catalogue-item");
+    const detailsContainer = article.querySelector(".catalogue-details");
+
+    const details = document.createElement("div");
+
+    const id = document.createElement("p");
+    id.textContent = `ID: ${item.id}`;
+
+    const title = document.createElement("p");
+    title.textContent = `Title: ${item.title}`;
+
+    const description = document.createElement("p");
+    description.textContent = `Description: ${item.description}`;
+
+    const price = document.createElement("p");
+    price.textContent = `Price: ${item.price} MAD`;
+
+    const status = document.createElement("p");
+    status.textContent = `Status: ${item.status}`;
+
+    const date = document.createElement("p");
+    date.textContent = `Date: ${item.date}`;
+
+    details.append(id, title, description, price, status, date);
+    detailsContainer.replaceChildren(details);
+  } catch (error) {
+    console.error("Failed to load article details:", error);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Voir les détails";
+  }
+});
