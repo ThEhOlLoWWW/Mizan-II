@@ -101,6 +101,50 @@
         <div class="panel-head">
           <h2 id="catalogue-title" class="section-title">Catalogue</h2>
         </div>
+        <form id="catalogue-form" class="catalogue-form" novalidate>
+          <div class="catalogue-field">
+            <label for="new-item-title">Titre</label>
+            <input
+              id="new-item-title"
+              type="text"
+              minlength="3"
+              maxlength="80"
+              required
+              placeholder="Nom de l'article"
+            />
+            <small id="title-error" class="field-error"></small>
+          </div>
+
+          <div class="catalogue-field">
+            <label for="new-item-description">Description</label>
+            <textarea
+              id="new-item-description"
+              minlength="10"
+              required
+              placeholder="Description de l'article..."
+            ></textarea>
+            <small id="description-error" class="field-error"></small>
+          </div>
+
+          <div class="catalogue-field">
+            <label for="new-item-price">Prix (MAD)</label>
+            <input
+              id="new-item-price"
+              type="number"
+              min="0.01"
+              step="0.01"
+              required
+              placeholder="Ex: 2500"
+            />
+            <small id="price-error" class="field-error"></small>
+          </div>
+
+          <button class="btn btn-primary" type="submit">
+            Ajouter l'article
+          </button>
+        </form>
+
+        <p id="catalogue-feedback" role="status" aria-live="polite"></p>
 
         <div class="catalogue-controls">
           <div class="catalogue-field">

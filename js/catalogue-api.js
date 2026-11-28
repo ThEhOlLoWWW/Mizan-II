@@ -103,3 +103,18 @@ export async function getCatalogueItem(id) {
   const item = mapPostToCatalogueItem(post);
   return item;
 }
+
+export async function createCatalogueItem(item) {
+  const post = await request("/posts", {
+    method: "POST",
+    body: JSON.stringify({
+      title: item.title,
+      body: item.description,
+    }),
+  });
+
+  return {
+    ...item,
+    id: post.id,
+  };
+}

@@ -24,8 +24,9 @@ import {
 } from "./ui.js";
 
 import { getCatalogue, getCatalogueItem } from "./catalogue-api.js";
-
 import { getCatalogueState, setCatalogueState } from "./catalogue-state.js";
+import { createCatalogueItem } from "./catalogue-api.js";
+import { addCatalogueItem } from "./catalogue-state.js";
 
 const currencySelect = document.getElementById("currency-select");
 const lastUpdated = document.getElementById("last-updated-text");
@@ -213,5 +214,81 @@ catalogueContainer.addEventListener("click", async (event) => {
   } finally {
     button.disabled = false;
     button.textContent = "Voir les détails";
+  }
+});
+
+const catalogueForm = document.querySelector("#catalogue-form");
+
+catalogueForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const submitButton = catalogueForm.querySelector('button[type="submit"]');
+  const feedback = document.querySelector("#catalogue-feedback");
+
+  const title = document.querySelector("#new-item-title").value.trim();
+  const description = document
+    .querySelector("#new-item-description")
+    .value.trim();
+  const price = Number(document.querySelector("#new-item-price").value);
+
+  const titleError = document.querySelector("#title-error");
+  const descriptionError = document.querySelector("#description-error");
+  const priceError = document.querySelector("#price-error");
+
+  // Clear previous validation messages
+  titleError.textContent = "";
+  descriptionError.textContent = "";
+  priceError.textContent = "";
+
+  let isValid = true;
+
+  if (title.length < 3 || title.length > 80) {
+    titleError.textContent = "Title must be between 3 and 80 characters.";
+    isValid = false;
+  }
+
+  if (description.length < 10) {
+    descriptionError.textContent =
+      "Description must contain at least 10 characters.";
+    isValid = false;
+  }
+
+  if (!Number.isFinite(price) || price <= 0) {
+    priceError.textContent = "Price must be greater than 0.";
+    isValid = false;
+  }
+
+  if (!isValid) return;
+
+  const newItem = {
+    title,
+    description,
+    price,
+    status: "available",
+    date: new Date().toISOString().split("T")[0],
+  };
+
+  const originalButtonText = submitButton.textContent;
+
+  submitButton.disabled = true;
+  submitButton.textContent = "Ajout en cours...";
+
+  try {
+    const createdItem = await createCatalogueItem(newItem);
+    addCatalogueItem(createdItem);
+
+    catalogueForm.reset();
+    searchCatalogue();
+    feedback.textContent = "Article ajouté avec succès !";
+    feedback.className = "success-message";
+  } catch (error) {
+    console.error("Failed to create catalogue item:", error);
+
+    feedback.textContent =
+      "Impossible d'ajouter l'article. Vérifiez votre connexion et réessayez.";
+    feedback.className = "error-message";
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = originalButtonText;
   }
 });

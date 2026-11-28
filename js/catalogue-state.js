@@ -9,7 +9,7 @@ export function setCatalogueState(items) {
 }
 
 export function addCatalogueItem(item) {
-  catalogue.push(item);
+  catalogue.unshift(item);
 }
 
 export function updateCatalogueItem(id, updatedItem) {
