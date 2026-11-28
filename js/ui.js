@@ -112,6 +112,9 @@ export function renderCatalogue(items) {
     const article = document.createElement("article");
     article.className = "catalogue-item";
 
+    const detailsContainer = document.createElement("div");
+    detailsContainer.className = "catalogue-details";
+
     const title = document.createElement("h3");
     title.textContent = item.title;
 
@@ -127,7 +130,19 @@ export function renderCatalogue(items) {
     const date = document.createElement("p");
     date.textContent = item.date;
 
-    article.append(title, description, price, status, date);
+    const detailsButton = document.createElement("button");
+    detailsButton.textContent = "Voir les détails";
+    detailsButton.dataset.id = item.id;
+
+    article.append(
+      title,
+      description,
+      price,
+      status,
+      date,
+      detailsButton,
+      detailsContainer,
+    );
     container.appendChild(article);
   });
 }
