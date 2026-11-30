@@ -1,145 +1,184 @@
-# Mizan — Bijouterie Al Andalous (Nador)
+# Mizan II — Gestion du catalogue
 
-Mizan est une application web de lecture qui affiche en un seul écran le cours de l'or et de l'argent, en dirhams (ou en dollars / euros), avec un estimateur de bijou pour le comptoir.
+Application web de gestion du catalogue d'une bijouterie, développée en JavaScript vanilla avec des modules ES.
 
-Pas de compte, pas de base de données, aucune donnée personnelle : c'est une vitrine de lecture, pas un système de caisse.
+Le projet permet de consulter les articles du catalogue, rechercher et filtrer les résultats, créer de nouveaux articles, modifier leurs informations et changer leur disponibilité.
 
-- **Démo** : _à compléter (lien GitHub Pages)_
-- **Auteur** : _à compléter_
+## Fonctionnalités
 
-## Utilisateurs visés
+### 1. Consultation du catalogue — GET
 
-| Utilisateur         | Besoin                                                      | Réponse de l'application                            |
-| ------------------- | ----------------------------------------------------------- | --------------------------------------------------- |
-| Hassan, le patron   | Voir l'or et l'argent du jour en dirhams, avec la variation | Cartes de prix + sélecteur de devise                |
-| Salma, au comptoir  | Estimer un bijou à partir de son poids                      | Estimateur de bijou                                 |
-| Youssef, l'apprenti | Vérifier la dernière mise à jour, repérer une panne         | Horodatage de l'API, bandeau d'état, journal réseau |
+- Récupération de la liste des articles depuis l'API.
+- Consultation des détails d'un article.
+- Affichage dynamique des articles sous forme de cartes.
+- Recherche par titre, sans distinction entre majuscules et minuscules.
+- Filtrage des articles selon leur statut.
+- Tri des résultats par titre, prix ou date.
+- Combinaison de la recherche, du filtre et du tri.
+
+### 2. Création d'un article — POST
+
+Un formulaire permet d'ajouter un nouvel article au catalogue.
+
+**Validation des champs :**
+
+| Champ       | Règle                            |
+| ----------- | -------------------------------- |
+| Titre       | Entre 3 et 80 caractères         |
+| Description | Au moins 10 caractères           |
+| Prix        | Nombre strictement supérieur à 0 |
+
+Pendant l'envoi :
+
+- Le bouton est désactivé.
+- Un indicateur informe l'utilisateur que l'article est en cours d'ajout.
+- Un message de confirmation apparaît en cas de succès.
+- En cas d'erreur, un message explicatif est affiché et les données saisies sont conservées.
+
+### 3. Modification complète — PUT
+
+Chaque article dispose d'un bouton de modification.
+
+- Le formulaire est prérempli avec les informations de l'article sélectionné.
+- Les mêmes règles de validation que lors de la création sont appliquées.
+- Les modifications sont envoyées avec une requête PUT.
+- L'état local du catalogue est actualisé après le succès de la requête.
+
+PUT remplace la représentation complète d'une ressource. C'est une méthode idempotente : envoyer plusieurs fois la même représentation produit le même état final.
+
+### 4. Modification partielle — PATCH
+
+La disponibilité d'un article peut être modifiée directement depuis sa carte.
+
+Deux statuts sont utilisés :
+
+- `available`
+- `unavailable`
+
+Seule la propriété à modifier est envoyée dans la requête PATCH.
+
+PATCH permet donc de modifier une partie d'une ressource sans renvoyer toutes ses propriétés.
+
+PATCH n'est pas nécessairement idempotente par définition. Cependant, définir un statut à une valeur précise, comme `available`, est une opération idempotente.
+
+## Technologies utilisées
+
+- HTML5
+- CSS3
+- JavaScript vanilla
+- Modules ES
+- Fetch API
+- JSONPlaceholder
+- Local state management
+
+Aucun framework JavaScript n'est utilisé.
+
+## API
+
+Le projet utilise [JSONPlaceholder](https://jsonplaceholder.typicode.com/) comme API de test.
+
+**Endpoint utilisé :**
+
+`https://jsonplaceholder.typicode.com/posts`
+
+| Méthode | Endpoint     | Utilisation                       |
+| ------- | ------------ | --------------------------------- |
+| GET     | `/posts`     | Récupérer les articles            |
+| GET     | `/posts/:id` | Consulter un article              |
+| POST    | `/posts`     | Créer un article                  |
+| PUT     | `/posts/:id` | Modifier complètement un article  |
+| PATCH   | `/posts/:id` | Modifier partiellement un article |
+
+### Structure d'un article
+
+Les données utilisées par l'interface suivent cette structure :
+
+```js
+{
+  id: 1,
+  title: "Gold Ring",
+  description: "18-carat gold ring",
+  price: 2500,
+  status: "available",
+  date: "2026-11-20"
+}
+```
+
+JSONPlaceholder fournit notamment `id`, `title` et `body`. L'application adapte `body` en `description`. Les propriétés `price`, `status` et `date` sont des données simulées côté application.
+
+### Limitation de JSONPlaceholder
+
+JSONPlaceholder simule les opérations de création et de modification, mais ne conserve pas réellement les changements sur son serveur.
+
+Par conséquent :
+
+- Les réponses POST, PUT et PATCH peuvent confirmer une opération sans modifier durablement les données distantes.
+- L'application conserve les modifications dans son état local afin que l'interface reflète les actions effectuées.
+- Un nouveau chargement depuis le serveur peut ramener les données initiales.
+
+## Architecture du projet
+
+```text
+Mizan II/
+│
+├── index.html
+│
+├── css/
+│   └── style.css
+│
+└── js/
+    ├── config.js
+    ├── api.js
+    ├── calculator.js
+    ├── chart.js
+    ├── main.js
+    ├── ui.js
+    ├── catalogue-api.js
+    └── catalogue-state.js
+```
+
+### Responsabilités des modules
+
+| Module               | Responsabilité                                  |
+| -------------------- | ----------------------------------------------- |
+| `catalogue-api.js`   | Requêtes HTTP liées au catalogue                |
+| `catalogue-state.js` | Gestion de l'état local des articles            |
+| `ui.js`              | Création et affichage des éléments du catalogue |
+| `main.js`            | Orchestration, événements et interactions       |
+| `config.js`          | Configuration et constantes                     |
+
+La séparation entre les services, l'état et l'interface permet de garder une organisation claire et de faciliter la maintenance.
 
 ## Lancer le projet
 
-Le projet utilise des modules ES : il doit être servi par un serveur HTTP, l'ouverture directe du fichier (`file://`) ne fonctionne pas.
+Le projet utilise des modules ES. Il doit donc être exécuté depuis un serveur HTTP.
 
-1. Cloner le dépôt.
-2. Ouvrir le dossier dans VS Code et lancer **Live Server** sur `index.html` (par exemple `http://127.0.0.1:5500`).
+1. Cloner le dépôt Git.
+2. Ouvrir le dossier dans VS Code.
+3. Lancer Live Server sur `index.html`.
+4. Ouvrir l'adresse locale fournie par Live Server.
 
-Aucune clé d'API et aucune installation ne sont nécessaires.
-
-## API utilisée : xaus.com
-
-Base : `https://xaus.com/api/v1`. L'API est gratuite, sans authentification. Limite annoncée : 60 requêtes par minute sur `/spot`.
-
-### `GET /spot`
-
-| Paramètre  | Type               | Défaut | Utilisation dans Mizan                                         |
-| ---------- | ------------------ | ------ | -------------------------------------------------------------- |
-| `currency` | code ISO 4217      | `USD`  | `MAD`, `USD` ou `EUR` selon le sélecteur                       |
-| `unit`     | `oz`, `gram`, `kg` | `oz`   | non utilisé (le prix est converti en grammes côté application) |
-
-Exemple : `https://xaus.com/api/v1/spot?currency=MAD`
-
-Champs de la réponse utilisés :
-
-| Champ           | Rôle                                                             |
-| --------------- | ---------------------------------------------------------------- |
-| `xau.price`     | prix de l'or par once troy, dans la devise demandée              |
-| `xau.currency`  | devise de la réponse                                             |
-| `silver_usd_oz` | prix de l'argent par once, **toujours en USD**                   |
-| `fx_rate`       | taux USD vers devise demandée                                    |
-| `updated_at`    | horodatage de la dernière mise à jour (affiché dans l'en-tête)   |
-| `stale`         | vrai si les données ne sont pas à jour (bandeau d'avertissement) |
-
-### `GET /history`
-
-Aucun paramètre n'est documenté. La réponse contient environ 1 258 points journaliers `{ d, c, h, l }` (date, clôture, plus haut, plus bas), triés du plus ancien au plus récent.
-
-Constats vérifiés pendant le développement :
-
-- l'historique ne contient que **l'or en USD** ; le paramètre `currency` est ignoré (la réponse indique toujours `USD`) ;
-- il n'y a pas de données d'historique pour l'argent ;
-- seuls les jours de cotation sont présents (pas de week-end).
-
-Mizan n'utilise que les **deux derniers points** pour calculer la variation de l'or.
-
-### Exemples de réponses
-
-Le dossier `samples/` contient une réponse réelle de chaque endpoint (`spot.json`, `history.json`), enregistrées le 16/11/2026, pour pouvoir tester hors-ligne. Ces réponses ne contiennent que des cours de marché, aucune donnée personnelle : il n'y a rien à anonymiser. Les valeurs sont un instantané et diffèrent des cours affichés plus tard.
-
-## Fonctionnalités et état d'avancement
-
-| Story | Contenu                                                                | État                                                      |
-| ----- | ---------------------------------------------------------------------- | --------------------------------------------------------- |
-| US-01 | Connexion à l'API, prix, devise, horodatage de l'API                   | Fait                                                      |
-| US-02 | Cartes générées dynamiquement, variation avec flèche et couleur        | Fait (variation indisponible pour l'argent, voir limites) |
-| US-03 | Choix de la devise (MAD, USD, EUR), nouvelle requête, devise mémorisée | Fait                                                      |
-| US-04 | Historique 7 / 30 jours avec mini-graphique                            | **Non réalisé**                                           |
-| US-05 | Estimateur de bijou, fonction pure, saisies invalides refusées         | Fait                                                      |
-| US-06 | États chargement / succès / erreur, erreurs distinguées, « Réessayer » | Fait                                                      |
-| US-07 | Journal des requêtes (bonus)                                           | Fait                                                      |
-
-### Détail
-
-- **Cartes** : l'API ne renvoie pas de tableau de métaux. Un adaptateur (`buildSpotData` dans `api.js`) transforme la réponse en tableau `metals`, et les cartes sont générées à partir de ce tableau : le nombre de cartes découle des données, pas du HTML. Le prix par gramme est calculé à partir du prix par once (1 once troy = 31,1034768 g).
-- **Argent** : l'API ne donne le prix qu'en USD. Le prix dans la devise choisie est `silver_usd_oz × fx_rate`.
-- **Variation de l'or** : `(dernière clôture − clôture précédente) / clôture précédente × 100`, calculée avec `calculateChangePct` à partir des deux derniers points de `/history`. C'est une variation entre deux clôtures journalières, pas une variation glissante sur 24 h. Le week-end, elle reste celle du vendredi. La valeur en dirhams par gramme est reconstituée à partir de ce pourcentage.
-- **Devise mémorisée** : le choix est enregistré dans `localStorage` et relu au chargement. Valeur par défaut : MAD.
-- **Estimateur** : valeur = poids × prix du gramme × pureté, arrondie à 2 décimales. Il utilise le dernier prix chargé (aucune requête supplémentaire) et suit la devise choisie. Les puretés proposées dépendent du métal (or 18 carats et 24 carats, argent 925). Un poids vide, négatif ou nul affiche un message sous le champ.
-- **Journal réseau** : panneau repliable listant les 20 dernières requêtes (méthode, URL, statut, durée en ms). Un panneau vide ne casse rien.
-
-## Choix techniques
-
-- **JavaScript vanilla en modules ES**, sans framework ni librairie.
-- **Séparation des responsabilités** :
-
-```
-index.html
-css/style.css
-js/
-  config.js       constantes (URL de l'API, devises, noms des métaux)
-  api.js          appels réseau, journal des requêtes, classification des erreurs, adaptateur de réponse
-  calculator.js   fonctions pures (validation, conversion once/gramme, valeur du bijou, variation en %)
-  ui.js           tout ce qui touche au DOM
-  main.js         orchestration : chargement, événements, états
-  chart.js        réservé au graphique (non implémenté)
-samples/          réponses réelles de l'API
-```
-
-- **Pas de `innerHTML`** : toute donnée venue du réseau est insérée avec `textContent` ou `createElement`.
-- **Un seul point d'entrée pour charger les prix** : la fonction `loadPrices` de `main.js` gère le chargement, le succès et l'erreur. Le chargement initial, le bouton « Actualiser », « Réessayer » et le changement de devise l'appellent tous, donc ils se comportent de la même façon.
-- **États visibles** : au chargement, un bandeau et des cartes « squelette » ; en cas de succès, un bandeau vert (ou orange si l'API signale des données périmées) ; en cas d'erreur, un bandeau rouge avec le bouton « Réessayer ». Les éléments marqués `data-busy` sont désactivés pendant une requête pour éviter les appels en double.
-- **Erreurs distinguées** (`classifyError`) : hors-ligne, quota dépassé (429), erreur de requête (4xx), erreur serveur (5xx), réponse JSON illisible, délai dépassé, erreur réseau.
-- **Délai maximal de 10 secondes** par requête (`AbortSignal.timeout`) : l'interface ne reste jamais bloquée sur « chargement ».
-- **Respect du quota** : aucun rafraîchissement automatique. Les prix sont chargés au démarrage, sur clic de « Actualiser » et au changement de devise.
-- **Langues** : identifiants de code en anglais, textes d'interface en français.
-
-## Difficultés rencontrées et solutions
-
-| Difficulté                                                                               | Solution                                                                                                            |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| L'API ne renvoie pas une liste de métaux mais un bloc `xau` et un nombre `silver_usd_oz` | Adaptateur `buildSpotData` qui construit le tableau `metals` ; les cartes en découlent                              |
-| L'argent n'est donné qu'en USD                                                           | Conversion avec `fx_rate`                                                                                           |
-| `/spot` ne contient aucune variation                                                     | Calcul à partir des deux derniers points de `/history` ; pour l'argent, la carte affiche « Variation indisponible » |
-| `/history` ignore la devise et ne couvre que l'or                                        | Limite documentée ; la variation de l'or est calculée en pourcentage, indépendamment de la devise                   |
-| Les identifiants du JavaScript ne correspondaient pas à ceux du HTML                     | Alignement des identifiants et des noms de classes entre `ui.js`, `index.html` et `style.css`                       |
-| Le test hors-ligne affichait « succès »                                                  | Le navigateur répondait depuis son cache : le test se fait avec « Disable Cache » coché dans l'onglet Réseau        |
-| Une requête sans réponse pouvait laisser l'interface en chargement                       | Délai maximal de 10 secondes, avec un message d'erreur dédié                                                        |
-| Le formulaire de l'estimateur rechargeait la page avec la touche Entrée                  | `preventDefault()` sur l'événement `submit`                                                                         |
-| On pouvait choisir « Or » avec la pureté « Argent 925 »                                  | Les puretés incompatibles avec le métal choisi sont désactivées                                                     |
+Aucune clé API ni installation de dépendances n'est nécessaire.
 
 ## Tests effectués
 
-Tests manuels :
+Tests manuels réalisés :
 
-- chargement réel des prix, puis changement de devise (MAD, EUR, USD) : nouvelle requête et mise à jour des cartes ;
-- rechargement de la page : la devise choisie est conservée ;
-- estimateur : calcul, changement de métal, poids vide ou négatif (message sous le champ, pas de rechargement avec Entrée), changement de devise ;
-- état d'erreur : réseau coupé dans l'onglet Réseau des DevTools (cache désactivé), message affiché, puis « Réessayer » ;
-- journal réseau : ajout des requêtes, compteur, bouton « Effacer ».
+- Récupération et affichage des articles.
+- Recherche par titre.
+- Filtrage par statut.
+- Tri des résultats.
+- Consultation des détails d'un article.
+- Validation des champs du formulaire de création.
+- Création d'un article avec POST.
+- Affichage des états de chargement, succès et erreur lors de la création.
+- Préremplissage du formulaire de modification.
+- Modification complète avec PUT.
+- Modification du statut avec PATCH.
+- Conservation des propriétés non modifiées lors d'un PATCH.
 
-## Limites connues
+## Limites et évolutions
 
-- **US-04 (historique avec graphique) n'est pas réalisée.** Le panneau « Historique des cours » de la page est un emplacement vide. Le module `api.js` sait déjà récupérer les N derniers jours (`fetchPriceHistory`), et `calculator.js` contient le calcul de variation, mais le graphique n'est pas construit.
-- L'historique de l'API est limité à l'or en USD.
-- La variation affichée est une variation entre deux clôtures journalières (voir plus haut), et elle n'existe pas pour l'argent.
-- Il n'y a pas de délai d'attente imposé sur le bouton « Actualiser » : seuls les appels simultanés sont empêchés.
-- Les listes de devises et de métaux de l'estimateur sont écrites dans le HTML.
-- Les estimations de l'estimateur sont **indicatives** (prix du marché, hors frais de la bijouterie).
+L'API utilisée est une API de démonstration. Une API persistante, telle que json-server ou un véritable backend, serait nécessaire pour conserver durablement les modifications.
+
+Les fonctionnalités de suppression, de cache hors ligne et de persistance des préférences ne sont pas documentées comme terminées dans cette version.

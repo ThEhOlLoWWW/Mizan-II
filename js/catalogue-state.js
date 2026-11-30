@@ -12,7 +12,7 @@ export function addCatalogueItem(item) {
   catalogue.unshift(item);
 }
 
-export function updateCatalogueItem(id, updatedItem) {
+export function updateCatalogueState(id, updatedItem) {
   catalogue = catalogue.map((item) => (item.id === id ? updatedItem : item));
 }
 

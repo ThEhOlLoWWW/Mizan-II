@@ -118,3 +118,30 @@ export async function createCatalogueItem(item) {
     id: post.id,
   };
 }
+
+export async function updateCatalogueItem(id, item) {
+  const post = await request(`/posts/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({
+      title: item.title,
+      body: item.description,
+    }),
+  });
+
+  return {
+    ...item,
+    id: post.id,
+  };
+}
+
+export async function patchCatalogueItem(id, changes) {
+  const post = await request(`/posts/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(changes),
+  });
+
+  return {
+    ...changes,
+    id: post.id,
+  };
+}
