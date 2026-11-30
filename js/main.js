@@ -4,13 +4,16 @@ import {
   networkLogs,
   clearNetworkLogs,
 } from "./api.js";
+
 import { DEFAULT_CURRENCY } from "./config.js";
+
 import {
   calculateChangePct,
   validateWeight,
   convertOunceToGram,
   calculateJewelryValue,
 } from "./calculator.js";
+
 import {
   setStatus,
   setBusy,
@@ -23,10 +26,20 @@ import {
   renderCatalogue,
 } from "./ui.js";
 
-import { getCatalogue, getCatalogueItem } from "./catalogue-api.js";
-import { getCatalogueState, setCatalogueState } from "./catalogue-state.js";
-import { createCatalogueItem } from "./catalogue-api.js";
-import { addCatalogueItem } from "./catalogue-state.js";
+import {
+  getCatalogue,
+  getCatalogueItem,
+  createCatalogueItem,
+  updateCatalogueItem,
+  patchCatalogueItem,
+} from "./catalogue-api.js";
+
+import {
+  getCatalogueState,
+  setCatalogueState,
+  addCatalogueItem,
+  updateCatalogueState,
+} from "./catalogue-state.js";
 
 const currencySelect = document.getElementById("currency-select");
 const lastUpdated = document.getElementById("last-updated-text");
@@ -174,7 +187,77 @@ catalogueSearch.addEventListener("input", searchCatalogue);
 catalogueStatus.addEventListener("change", searchCatalogue);
 catalogueSort.addEventListener("change", searchCatalogue);
 
+let editingItemId = null;
+
 catalogueContainer.addEventListener("click", async (event) => {
+  const statusButton = event.target.closest("button[data-status-id]");
+
+  if (statusButton) {
+    const item = getCatalogueState().find(
+      (item) => String(item.id) === statusButton.dataset.statusId,
+    );
+
+    if (!item) return;
+
+    const changes = {
+      status: item.status === "available" ? "unavailable" : "available",
+    };
+
+    statusButton.disabled = true;
+
+    try {
+      const updatedItem = await patchCatalogueItem(item.id, changes);
+
+      updateCatalogueState(item.id, {
+        ...item,
+        ...updatedItem,
+      });
+
+      searchCatalogue();
+
+      const feedback = document.querySelector("#catalogue-feedback");
+      feedback.textContent = "Statut modifié avec succès !";
+      feedback.className = "success-message";
+    } catch (error) {
+      console.error("Failed to update item status:", error);
+
+      const feedback = document.querySelector("#catalogue-feedback");
+      feedback.textContent = "Impossible de modifier le statut. Réessayez.";
+      feedback.className = "error-message";
+    } finally {
+      statusButton.disabled = false;
+    }
+
+    return;
+  }
+
+  const editButton = event.target.closest("button[data-edit-id]");
+
+  if (editButton) {
+    const item = getCatalogueState().find(
+      (item) => String(item.id) === editButton.dataset.editId,
+    );
+
+    if (!item) return;
+    editingItemId = item.id;
+
+    const submitButton = document.querySelector(
+      '#catalogue-form button[type="submit"]',
+    );
+
+    submitButton.textContent = "Modifier l'article";
+
+    document.querySelector("#new-item-title").value = item.title;
+    document.querySelector("#new-item-description").value = item.description;
+    document.querySelector("#new-item-price").value = item.price;
+
+    document.querySelector("#catalogue-form").scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+
+    return;
+  }
   const button = event.target.closest("button[data-id]");
 
   if (!button) return;
@@ -274,12 +357,26 @@ catalogueForm.addEventListener("submit", async (event) => {
   submitButton.textContent = "Ajout en cours...";
 
   try {
-    const createdItem = await createCatalogueItem(newItem);
-    addCatalogueItem(createdItem);
+    if (editingItemId !== null) {
+      // Update existing item (PUT)
+      const updatedItem = await updateCatalogueItem(editingItemId, newItem);
 
+      updateCatalogueState(editingItemId, updatedItem);
+
+      feedback.textContent = "Article modifié avec succès !";
+    } else {
+      // Create new item (POST)
+      const createdItem = await createCatalogueItem(newItem);
+
+      addCatalogueItem(createdItem);
+
+      feedback.textContent = "Article ajouté avec succès !";
+    }
+
+    editingItemId = null;
     catalogueForm.reset();
     searchCatalogue();
-    feedback.textContent = "Article ajouté avec succès !";
+
     feedback.className = "success-message";
   } catch (error) {
     console.error("Failed to create catalogue item:", error);
@@ -289,6 +386,7 @@ catalogueForm.addEventListener("submit", async (event) => {
     feedback.className = "error-message";
   } finally {
     submitButton.disabled = false;
-    submitButton.textContent = originalButtonText;
+    submitButton.textContent =
+      editingItemId === null ? "Ajouter l'article" : "Modifier l'article";
   }
 });

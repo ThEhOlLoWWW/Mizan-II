@@ -134,6 +134,18 @@ export function renderCatalogue(items) {
     detailsButton.textContent = "Voir les détails";
     detailsButton.dataset.id = item.id;
 
+    const editButton = document.createElement("button");
+    editButton.textContent = "Modifier";
+    editButton.dataset.editId = item.id;
+
+    const statusButton = document.createElement("button");
+    statusButton.textContent =
+      item.status === "available"
+        ? "Marquer indisponible"
+        : "Marquer disponible";
+
+    statusButton.dataset.statusId = item.id;
+
     article.append(
       title,
       description,
@@ -142,6 +154,8 @@ export function renderCatalogue(items) {
       date,
       detailsButton,
       detailsContainer,
+      editButton,
+      statusButton,
     );
     container.appendChild(article);
   });
